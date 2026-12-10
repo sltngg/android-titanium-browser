@@ -34,6 +34,10 @@ To run an extension in Incognito (OTR) mode, go to **Manage extensions**, find t
 
 For advanced features including external download manager, enhanced dark mode, and additional privacy options, you can use the built-in [**Titanium Extension for Android**](https://github.com/jqssun/android-titanium-extension).
 
+### Direct Link Capture
+
+Downloads are not saved. Instead, a dialog shows the direct link with options to copy it, share it to another app, or send `/mirror <link>` to the Telegram bot `@angelpollBoT` (opens the Telegram chat picker with the command prefilled). `blob:`/`data:` URLs, "Save page" and extension (`.crx`) downloads are not intercepted.
+
 ### Debug URLs
 
 To view and access the debug URLs, use [`chrome://chrome-urls`](chrome://chrome-urls). For **Experiments**, use [`chrome://flags`](chrome://flags).

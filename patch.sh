@@ -195,4 +195,17 @@ if (content::WebContents::HasLiveWebContentsForBrowserContext(profile)) { return
 sed -i 's/|| mSupportedProfileType == SupportedProfileType.REGULAR) {/|| mSupportedProfileType == SupportedProfileType.REGULAR || mSupportedProfileType == SupportedProfileType.MIXED) {/' chrome/android/java/src/org/chromium/chrome/browser/ChromeTabbedActivity.java
 sed -i 's/|| mSupportedProfileType == SupportedProfileType.OFF_THE_RECORD) {/|| mSupportedProfileType == SupportedProfileType.OFF_THE_RECORD || mSupportedProfileType == SupportedProfileType.MIXED) {/' chrome/android/java/src/org/chromium/chrome/browser/ChromeTabbedActivity.java
 
+# downloads: capture direct link (copy / share / send "/mirror <link>" to Telegram bot) instead of downloading
+DC_CC=$(find chrome/browser/download -name download_controller.cc | head -n1)
+DC_JAVA=$(find chrome -name DownloadController.java -path '*chrome/browser/download*' | head -n1)
+[ -n "$DC_CC" ] && [ -n "$DC_JAVA" ] || { echo "direct link patch: DownloadController not found"; exit 1; }
+cp $SCRIPT_DIR/direct_link/DirectLinkHandler.java $(dirname $DC_JAVA)/DirectLinkHandler.java
+for gn in $(grep -rl --include=BUILD.gn --include=*.gni '/DownloadController\.java"' chrome); do
+    sed -i 's|^\( *"[^"]*/\)DownloadController\.java",|&\n\1DirectLinkHandler.java",|' $gn
+done
+sed -i 's|#include "chrome/android/chrome_jni_headers/DownloadController_jni.h"|#include "base/android/jni_string.h"\n&|' $DC_CC
+sed -i "/^  \/\/ Register for updates to the DownloadItem\.\$/e cat $SCRIPT_DIR/direct_link/download_controller_capture.inc" $DC_CC
+sed -i '0,/^\(public \)\?\(final \)\?class DownloadController[^;]*{$/s||&\n    @CalledByNative private static void onDirectLinkCaptured(String url, String fileName, String mimeType, String referrer) { DirectLinkHandler.show(url, fileName, mimeType, referrer); }|' $DC_JAVA
+grep -q titanium_direct_link $DC_CC && grep -q onDirectLinkCaptured $DC_JAVA && grep -rq DirectLinkHandler.java --include=BUILD.gn --include=*.gni chrome || { echo "direct link patch failed to apply"; exit 1; }
+
 export PATCHED=1
